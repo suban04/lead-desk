@@ -67,3 +67,27 @@ test('manager cannot open or add notes to another team lead', async () => {
   assert.equal(note.status, 404);
   await t.close();
 });
+
+test('lead list uses the same number of queries for any number of leads', async () => {
+  const t = await startTestServer();
+  addUser(t.db, { id: 1, role: 'admin', team: 'sales' });
+  for (let i = 0; i < 5; i++) {
+    await t.request('/api/leads', { method: 'POST', body: { name: 'A', email: 'a@mail.example', message: 'Hi' } });
+  }
+  t.db.exec('UPDATE leads SET owner_id = 1');
+  t.db.exec("INSERT INTO notes (lead_id, author_id, body, content) VALUES (1, 1, 'n', 'n')");
+
+  let queries = 0;
+  const prepare = t.db.prepare.bind(t.db);
+  t.db.prepare = (sql) => {
+    queries += 1;
+    return prepare(sql);
+  };
+
+  const res = await t.request('/api/leads', { userId: 1 });
+  const first = res.body.find((lead) => lead.id === 1);
+  assert.equal(first.owner_name, 'User 1');
+  assert.equal(first.notes_count, 1);
+  assert.equal(queries, 2); // one for the user, one for the list
+  await t.close();
+});
