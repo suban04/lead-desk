@@ -51,7 +51,8 @@ for (let i = 0; i < 400; i++) {
     created,
   );
   for (let n = 0; n < i % 3; n++) {
-    insertNote.run(lastInsertRowid, team === 'sales' ? 2 : 3, `Follow-up ${n + 1}: called, waiting on a reply.`, created);
+        const note = `Follow-up ${n + 1}: called, waiting on a reply.`;
+    insertNote.run(lastInsertRowid, team === 'sales' ? 2 : 3, note, note, created);
   }
 }
 
