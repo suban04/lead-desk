@@ -50,3 +50,20 @@ test('manager sees only their own team', async () => {
   assert.equal(res.body.length, 0);
   await t.close();
 });
+
+test('manager cannot open or add notes to another team lead', async () => {
+  const t = await startTestServer();
+  addUser(t.db, { id: 2, role: 'manager', team: 'sales' });
+  const created = await t.request('/api/leads', {
+    method: 'POST',
+    body: { name: 'A', email: 'a@mail.example', message: 'Hi', team: 'accounts' },
+  });
+  const path = `/api/leads/${created.body.id}`;
+
+  const view = await t.request(path, { userId: 2 });
+  assert.equal(view.status, 404);
+
+  const note = await t.request(`${path}/notes`, { method: 'POST', userId: 2, body: { text: 'x' } });
+  assert.equal(note.status, 404);
+  await t.close();
+});
