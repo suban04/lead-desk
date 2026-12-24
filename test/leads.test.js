@@ -38,3 +38,15 @@ test('admin can list leads', async () => {
   assert.equal(res.body.length, 1);
   await t.close();
 });
+
+test('manager sees only their own team', async () => {
+  const t = await startTestServer();
+  addUser(t.db, { id: 2, role: 'manager', team: 'sales' });
+  await t.request('/api/leads', {
+    method: 'POST',
+    body: { name: 'A', email: 'a@mail.example', message: 'Hi', team: 'accounts' },
+  });
+  const res = await t.request('/api/leads', { userId: 2 });
+  assert.equal(res.body.length, 0);
+  await t.close();
+});
