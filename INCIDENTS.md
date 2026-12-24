@@ -22,3 +22,16 @@
 **Cause:** Extra queries ran for every lead (owner name and note count). With about 10 ms per query and 400 leads, this takes several seconds.
 **Fix:** The list now uses one query with a `LEFT JOIN` for the owner and a subquery for the note count. Added an index on `notes(lead_id)`.
 **Test:** It counts database queries: one for the user and one for the list.
+
+## 2. Leads today counter dropped to zero
+**How I found it:** I checked `/api/stats` and saw the count was kept in a variable in memory.
+**Cause:** Lambda runs several copies and shuts idle ones down, so each copy had its own count starting at zero.
+**Fix:** Count today's leads (IST day) from the database.
+**Test:** Inserts leads directly into the database, as another copy would, and checks `/api/stats`.
+
+
+## 1. Late-night leads missing from the summary
+**How I found it:** I checked `digestWindow` and ran a test with the server timezone set to UTC.
+**Cause:** The start time had no timezone, and Lambda uses UTC, so leads from 00:00 to 05:30 IST were skipped. The README wrongly says the server clock is IST.
+**Fix:** Added `+05:30` to the start time.
+**Test:** `test/digest.test.js` runs with `TZ=UTC`.
