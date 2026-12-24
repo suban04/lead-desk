@@ -91,3 +91,15 @@ test('lead list uses the same number of queries for any number of leads', async 
   assert.equal(queries, 2); // one for the user, one for the list
   await t.close();
 });
+
+test('leads today is counted from the database using the IST day', async () => {
+  const t = await startTestServer({ clock: () => new Date('2026-12-24T04:00:00Z') });
+  // Saved by "another copy" of the API: one today in IST, one yesterday
+  t.db.exec(`INSERT INTO leads (name, email, message, created_at) VALUES
+    ('A', 'a@mail.example', 'Hi', '2026-12-23T19:00:00.000Z'),
+    ('B', 'b@mail.example', 'Hi', '2026-12-23T18:00:00.000Z')`);
+  const res = await t.request('/api/stats');
+  assert.equal(res.body.leadsToday, 1);
+  await t.close();
+});
+
